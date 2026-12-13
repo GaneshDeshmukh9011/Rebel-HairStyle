@@ -4,20 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/salon.dart';
 import '../authentication/auth_providers.dart';
 
-typedef Row = Map<String, dynamic>;
+typedef DocRow = Map<String, dynamic>;
 
 DateTime _startOfToday() {
   final n = DateTime.now();
   return DateTime(n.year, n.month, n.day);
 }
 
-double sumTotal(List<Row> rows) =>
+double sumTotal(List<DocRow> rows) =>
     rows.fold(0.0, (s, r) => s + ((r['total'] as num?)?.toDouble() ?? 0));
 
-CollectionReference<Row> _col(Ref ref, String salonId, String name) =>
+CollectionReference<DocRow> _col(Ref ref, String salonId, String name) =>
     ref.watch(firestoreProvider).collection('salons').doc(salonId).collection(name);
 
-List<Row> _rows(QuerySnapshot<Row> s) =>
+List<DocRow> _rows(QuerySnapshot<DocRow> s) =>
     s.docs.map((d) => {...d.data(), 'id': d.id}).toList();
 
 final salonProvider = StreamProvider.autoDispose.family<Salon?, String>((ref, salonId) {
@@ -30,7 +30,7 @@ final salonProvider = StreamProvider.autoDispose.family<Salon?, String>((ref, sa
 });
 
 final todayAppointmentsProvider =
-    StreamProvider.autoDispose.family<List<Row>, String>((ref, salonId) {
+    StreamProvider.autoDispose.family<List<DocRow>, String>((ref, salonId) {
   final start = _startOfToday();
   final end = start.add(const Duration(days: 1));
   return _col(ref, salonId, 'appointments')
@@ -41,7 +41,7 @@ final todayAppointmentsProvider =
 });
 
 final pendingAppointmentsProvider =
-    StreamProvider.autoDispose.family<List<Row>, String>((ref, salonId) {
+    StreamProvider.autoDispose.family<List<DocRow>, String>((ref, salonId) {
   return _col(ref, salonId, 'appointments')
       .where('status', isEqualTo: 'pending')
       .snapshots()
@@ -49,7 +49,7 @@ final pendingAppointmentsProvider =
 });
 
 final upcomingAppointmentsProvider =
-    StreamProvider.autoDispose.family<List<Row>, String>((ref, salonId) {
+    StreamProvider.autoDispose.family<List<DocRow>, String>((ref, salonId) {
   return _col(ref, salonId, 'appointments')
       .where('startAt', isGreaterThanOrEqualTo: Timestamp.fromDate(DateTime.now()))
       .orderBy('startAt')
@@ -59,7 +59,7 @@ final upcomingAppointmentsProvider =
 });
 
 final todayBillsProvider =
-    StreamProvider.autoDispose.family<List<Row>, String>((ref, salonId) {
+    StreamProvider.autoDispose.family<List<DocRow>, String>((ref, salonId) {
   final start = _startOfToday();
   return _col(ref, salonId, 'bills')
       .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(start))
@@ -68,7 +68,7 @@ final todayBillsProvider =
 });
 
 final monthBillsProvider =
-    StreamProvider.autoDispose.family<List<Row>, String>((ref, salonId) {
+    StreamProvider.autoDispose.family<List<DocRow>, String>((ref, salonId) {
   final n = DateTime.now();
   final start = DateTime(n.year, n.month, 1);
   return _col(ref, salonId, 'bills')
